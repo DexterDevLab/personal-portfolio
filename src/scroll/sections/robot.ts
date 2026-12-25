@@ -4,7 +4,7 @@
  * its way down to the bottom as the page scrolls by: facing the reader on the
  * way down, back turned on the way up, legs and arms moving with the scroll
  * speed. When scrolling stops it comes to rest and turns toward the content.
- * At each section it says a line, kept up while that section is beside it.
+ * At each section it says a line for a few seconds, then lets you read.
  *
  * It is the room's 3D robot (src/lab/page-robot.ts) when the 3D lab is on,
  * and the flat SVG drawing otherwise. Wide screens only, and never with
@@ -28,6 +28,8 @@ const REST_HEADING = 0.35; // standing: turned a little toward the content
 const BLINK_MS = 160;
 /** Keep breathing this long after the last movement, then stop drawing. */
 const IDLE_MS = 5000;
+/** How long a section's line stays up. */
+const BUBBLE_MS = 6000;
 
 const damp = (from: number, to: number, lambda: number, dt: number) => to + (from - to) * Math.exp(-lambda * dt);
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -201,9 +203,10 @@ export function setupRobot(ctx: SectionContext): () => void {
   };
   canvas.addEventListener("webglcontextlost", onContextLost);
 
-  // ----- bubbles: one line per section, shown for as long as the section is
-  // the one beside the robot (it stays up until the section scrolls past) -----
+  // ----- bubbles: one line per section, up for a few seconds (or until the
+  // section scrolls past, if that comes first) -----
   let current: string | null = null;
+  let bubbleTimer = 0;
   const say = (id: string, text: string) => {
     const now = performance.now();
     current = id;
@@ -215,11 +218,14 @@ export function setupRobot(ctx: SectionContext): () => void {
     gestureUntil = now + 2200;
     activeUntil = now + IDLE_MS;
     lookTarget = 1; // glance at the section title while speaking
+    window.clearTimeout(bubbleTimer);
+    bubbleTimer = window.setTimeout(() => hush(id), BUBBLE_MS);
     wake();
   };
   const hush = (id: string) => {
     if (current !== id) return; // another section already took over
     current = null;
+    window.clearTimeout(bubbleTimer);
     talking = false;
     bubble.classList.remove("is-on");
     lookTarget = 0;
@@ -247,6 +253,7 @@ export function setupRobot(ctx: SectionContext): () => void {
     canvas.removeEventListener("webglcontextlost", onContextLost);
     if (raf) cancelAnimationFrame(raf);
     window.clearInterval(blinker);
+    window.clearTimeout(bubbleTimer);
     bubble.classList.remove("is-on");
     view?.dispose();
     view = null;

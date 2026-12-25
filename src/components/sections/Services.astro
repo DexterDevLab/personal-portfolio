@@ -1,4 +1,6 @@
 ---
+import { ArrowRight } from "@lucide/astro";
+import Button from "@/components/ui/Button.astro";
 import Section from "@/components/ui/Section.astro";
 import SectionHeading from "@/components/ui/SectionHeading.astro";
 import Reveal from "@/components/Reveal.astro";
@@ -6,8 +8,8 @@ import ServiceArt from "@/components/decor/ServiceArt.astro";
 import { engagementLine, services, servicesIntro, type ServiceIcon } from "@/data/services";
 
 /**
- * Four stations on a workbench row: illustration above, the plain service
- * name and description below. Literal names stay; the art is decoration.
+ * Four services in a row: illustration above (beside the text on phones), the
+ * plain service name and description, then the invitation to get in touch. Literal names stay; the art is decoration.
  */
 const art: Record<ServiceIcon, "layout" | "wrench" | "app" | "server"> = {
   layout: "layout",
@@ -19,26 +21,33 @@ const art: Record<ServiceIcon, "layout" | "wrench" | "app" | "server"> = {
 
 <Section id="services">
   <SectionHeading eyebrow="Services" title="Build it, fix it, keep it running." description={servicesIntro} />
-  <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
     {
       services.map((service, i) => (
         <Reveal delay={(i % 4) * 0.06}>
           <article
             id={service.icon === "wrench" ? "troubleshooting" : undefined}
-            class="outlined flex h-full flex-col rounded-card bg-surface p-5 transition-transform duration-200 hover:-translate-y-0.5"
+            class="card flex h-full items-start gap-4 rounded-card bg-surface p-4 sm:flex-col sm:gap-0 sm:p-5"
           >
-            <div class="rounded-[12px] bg-background-deep p-3" data-service-art={art[service.icon]}>
+            <div class="w-24 shrink-0 rounded-[12px] bg-background-deep p-2 sm:w-full sm:p-3" data-service-art={art[service.icon]}>
               <ServiceArt kind={art[service.icon]} />
             </div>
-            <p class="label-mono mt-4 text-muted">Station 0{i + 1}</p>
-            <h3 class="mt-1 text-lg font-bold">{service.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted">{service.description}</p>
+            <div class="min-w-0">
+              <h3 class="text-base font-bold sm:mt-4 sm:text-lg">{service.title}</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-muted sm:mt-2">{service.description}</p>
+            </div>
           </article>
         </Reveal>
       ))
     }
   </div>
   <Reveal delay={0.2}>
-    <p class="mt-8 max-w-2xl text-sm text-muted">{engagementLine}</p>
+    <div class="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+      <Button href="#contact">
+        Discuss your project
+        <ArrowRight class="size-4" aria-hidden="true" />
+      </Button>
+      <p class="max-w-md text-base text-muted">{engagementLine}</p>
+    </div>
   </Reveal>
 </Section>

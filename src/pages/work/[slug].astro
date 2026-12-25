@@ -23,7 +23,7 @@ const liveHost = data.liveUrl ? new URL(data.liveUrl).host : undefined;
 
 <Base title={`${data.title} — case study | ${site.name}`} description={data.summary}>
   <article>
-    <div class="border-b-2 border-border-strong bg-background-deep grid-floor">
+    <div class="border-b border-border bg-background-deep grid-floor">
       <Container class="pt-28 pb-10 lg:pt-36">
         <a href="/#work" class="btn btn-ghost btn-sm -ml-3">
           <ArrowLeft class="size-4" aria-hidden="true" />
@@ -35,7 +35,7 @@ const liveHost = data.liveUrl ? new URL(data.liveUrl).host : undefined;
             <h1 class="display text-4xl sm:text-5xl">{data.title}</h1>
             <p class="mt-5 max-w-2xl text-lg leading-relaxed text-muted">{data.summary}</p>
           </div>
-          <dl class="outlined-sm grid grid-cols-2 gap-x-6 gap-y-4 rounded-card bg-surface p-5 text-sm lg:grid-cols-1">
+          <dl class="card grid grid-cols-2 gap-x-6 gap-y-4 rounded-card bg-surface p-5 text-sm lg:grid-cols-1">
             <div>
               <dt class="label-mono text-muted">Status</dt>
               <dd class="mt-1 flex items-center gap-2"><span class="led bg-teal" aria-hidden="true"></span>{data.statusLabel ?? data.status}</dd>
@@ -79,7 +79,7 @@ const liveHost = data.liveUrl ? new URL(data.liveUrl).host : undefined;
     </Container>
 
     <Container class="py-14 md:py-20">
-      <div class="outlined paper rounded-card px-6 py-8 sm:px-10 sm:py-10">
+      <div class="card paper rounded-card px-6 py-8 sm:px-10 sm:py-10">
         <div class="prose">
           <Content />
         </div>
@@ -87,7 +87,7 @@ const liveHost = data.liveUrl ? new URL(data.liveUrl).host : undefined;
     </Container>
 
     <Container class="pb-20">
-      <div class="outlined rounded-card bg-surface p-6 sm:p-8">
+      <div class="card rounded-card bg-surface p-6 sm:p-8">
         <Eyebrow class="mb-3">Communication station</Eyebrow>
         <h2 class="text-2xl font-bold">Need something built, fixed, or maintained?</h2>
         <p class="mt-2 max-w-2xl text-muted">

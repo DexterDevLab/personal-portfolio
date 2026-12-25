@@ -85,7 +85,7 @@ const tabs = ["Bio", "Tools", "CV"];
       <div class="paper page relative overflow-hidden rounded-b-card p-6 sm:p-8 md:rounded-r-card md:rounded-bl-none md:pl-12">
         <div class="rings" aria-hidden="true"></div>
         <!-- sticky note, in the flow so it never covers the entries -->
-        <div class="mb-5 flex justify-end" aria-hidden="true">
+        <div class="note mb-5 flex justify-end" aria-hidden="true">
           <div class="sticky">
             <span class="handwritten">Ask me about WordPress fixes →</span>
           </div>
@@ -152,11 +152,10 @@ const tabs = ["Bio", "Tools", "CV"];
   }
   /* index card of facts */
   .facts {
-    border: 2px solid var(--line);
+    border: 1px solid var(--line-soft);
     border-radius: 10px;
     background: var(--surface);
     padding: 0.25rem 0.9rem;
-    box-shadow: 3px 3px 0 0 var(--shadow);
   }
   .fact {
     display: grid;
@@ -208,16 +207,14 @@ const tabs = ["Bio", "Tools", "CV"];
   :root:not(.dark) .tab:nth-child(3) {
     color: var(--ink);
   }
-  /* stickers: chunkier than the usual tags */
   .sticker {
     padding: 0.3rem 0.65rem;
-    border: 2px solid var(--line);
+    border: 1px solid color-mix(in oklab, var(--teal) 55%, transparent);
     border-radius: 999px;
     background: var(--teal-soft);
     color: var(--ink);
     font-family: var(--font-geist-mono);
-    font-size: 0.75rem;
-    box-shadow: 2px 2px 0 0 var(--shadow);
+    font-size: 0.8rem;
     transform: rotate(-1deg);
   }
   .sticker:nth-child(even) {
@@ -228,7 +225,7 @@ const tabs = ["Bio", "Tools", "CV"];
     position: absolute;
     bottom: 0.6rem;
     font-family: var(--font-geist-mono);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: var(--ink-soft);
   }
   /* index tabs on the right edge */
@@ -250,7 +247,7 @@ const tabs = ["Bio", "Tools", "CV"];
     background: var(--teal);
     color: #0f2a27;
     font-family: var(--font-geist-mono);
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -304,8 +301,8 @@ const tabs = ["Bio", "Tools", "CV"];
     .notebook {
       margin-right: 0;
     }
-    .sticky {
-      transform: rotate(-1.5deg);
+    .note {
+      display: none; /* decoration; phones get to the text sooner */
     }
   }
 </style>

@@ -1,6 +1,6 @@
 ---
 import { Image, getImage } from "astro:assets";
-import { ArrowDown, ArrowRight, ArrowUpRight, ChevronDown, Download, Mail, Minus, Plus, RotateCcw, RotateCw, Settings2, Undo2 } from "@lucide/astro";
+import { ArrowRight, ArrowUpRight, ChevronDown, Download, Mail, Minus, Plus, RotateCcw, RotateCw, Settings2, Undo2 } from "@lucide/astro";
 import type { CollectionEntry } from "astro:content";
 import Button from "@/components/ui/Button.astro";
 import Tag from "@/components/ui/Tag.astro";
@@ -76,22 +76,18 @@ const otherServices = services.filter((s) => s !== hosting);
         Discuss your project
         <ArrowRight class="size-4" aria-hidden="true" />
       </Button>
-      <ModeSwitch />
+      <Button href="#work" variant="secondary" size="sm">View work</Button>
+      <!-- Elsewhere the switch is in the header (lg) or the mobile menu -->
+      <ModeSwitch class="hidden md:inline-flex lg:hidden" />
     </div>
     <div data-lab-loading class="mt-3 flex items-center gap-3 text-xs text-muted" aria-live="polite">
       <progress data-lab-progress class="lab-progress h-1.5 w-28" aria-label="Loading the lab"></progress>
       <span data-lab-loading-text>Warming up the lab…</span>
     </div>
     <p data-lab-notice class="mt-3 text-sm text-muted" hidden></p>
-    <div class="mt-6 hidden flex-col items-start gap-3 lg:flex">
-      <p data-lab-hint class="hint-chip">
-        Drag to rotate · <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + scroll to zoom
-      </p>
-      <a href="#panda-central" class="btn btn-sm">
-        Scroll to read
-        <ArrowDown class="size-4" aria-hidden="true" />
-      </a>
-    </div>
+    <p data-lab-hint class="hint-chip mt-6 hidden lg:flex">
+      Drag the room to rotate · <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + scroll to zoom
+    </p>
   </div>
 
   <!-- 2. The room (right column from lg): the canvas is sized to this element -->
@@ -105,7 +101,7 @@ const otherServices = services.filter((s) => s !== hosting);
   </p>
 
   <!-- 3. Station and view controls along the bottom -->
-  <div data-lab-hud class="lab-hud relative z-10 border-t-2 border-border-strong bg-surface lg:col-span-2">
+  <div data-lab-hud class="lab-hud relative z-10 border-t border-border bg-surface lg:col-span-2">
     <div class="flex w-full flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 sm:px-6 lg:px-[var(--edge)]">
       <StationList class="lab-station-list" />
       <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
@@ -115,22 +111,21 @@ const otherServices = services.filter((s) => s !== hosting);
             View controls
             <ChevronDown class="size-3.5 transition-transform group-open/vc:rotate-180" aria-hidden="true" />
           </summary>
-          <div class="mt-2 flex flex-wrap gap-1.5 md:mt-0" role="group" aria-label="View controls">
-            <button type="button" data-lab-rotate="left" aria-label="Rotate the room left" class="btn btn-sm size-10 px-0">
+          <div class="mt-2 flex flex-wrap gap-0.5 md:mt-0" role="group" aria-label="View controls">
+            <button type="button" data-lab-rotate="left" aria-label="Rotate the room left" title="Rotate the room left" class="btn btn-icon">
               <RotateCcw class="size-4" aria-hidden="true" />
             </button>
-            <button type="button" data-lab-rotate="right" aria-label="Rotate the room right" class="btn btn-sm size-10 px-0">
+            <button type="button" data-lab-rotate="right" aria-label="Rotate the room right" title="Rotate the room right" class="btn btn-icon">
               <RotateCw class="size-4" aria-hidden="true" />
             </button>
-            <button type="button" data-lab-zoom="in" aria-label="Zoom in" class="btn btn-sm size-10 px-0">
+            <button type="button" data-lab-zoom="in" aria-label="Zoom in" title="Zoom in" class="btn btn-icon">
               <Plus class="size-4" aria-hidden="true" />
             </button>
-            <button type="button" data-lab-zoom="out" aria-label="Zoom out" class="btn btn-sm size-10 px-0">
+            <button type="button" data-lab-zoom="out" aria-label="Zoom out" title="Zoom out" class="btn btn-icon">
               <Minus class="size-4" aria-hidden="true" />
             </button>
-            <button type="button" data-lab-reset class="btn btn-sm">
+            <button type="button" data-lab-reset aria-label="Reset the view" title="Reset the view" class="btn btn-icon">
               <Undo2 class="size-4" aria-hidden="true" />
-              Reset view
             </button>
           </div>
         </details>
@@ -201,7 +196,7 @@ const otherServices = services.filter((s) => s !== hosting);
       {
         troubleshootingSteps.map((step, i) => (
           <li class="flex gap-3">
-            <span class="outlined-sm flex size-7 shrink-0 items-center justify-center rounded-full bg-teal font-mono text-xs font-bold text-[#2b2b30]" aria-hidden="true">
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-deep font-mono text-xs font-bold text-[#2b2b30]" aria-hidden="true">
               {i + 1}
             </span>
             <div>

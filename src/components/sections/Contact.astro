@@ -9,7 +9,7 @@ import { site } from "@/data/site";
 import { contactHelp, contactIntro } from "@/data/about";
 
 /**
- * The communication station: a normal form in an outlined console with a
+ * The communication station: a normal form in a console with a
  * teal header strip, plus the direct channels beside it.
  */
 ---
@@ -22,8 +22,8 @@ import { contactHelp, contactIntro } from "@/data/about";
   />
   <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
     <Reveal>
-      <div class="console outlined overflow-hidden rounded-card bg-surface" data-console>
-        <div class="console-strip flex items-center gap-3 border-b-2 border-border-strong bg-teal px-5 py-3 text-[#0f2a27]">
+      <div class="console card overflow-hidden rounded-card bg-surface" data-console>
+        <div class="console-strip flex items-center gap-3 bg-teal-deep px-5 py-3 text-[#0f2a27]">
           <span class="led bg-teal" aria-hidden="true"></span>
           <span class="label-mono font-semibold">Open channel</span>
         </div>
@@ -34,7 +34,7 @@ import { contactHelp, contactIntro } from "@/data/about";
     </Reveal>
     <Reveal delay={0.08}>
       <div class="flex flex-col gap-6">
-        <div class="outlined-sm rounded-card bg-paper p-5">
+        <div class="card rounded-card bg-paper p-5">
           <p class="label-mono text-muted">Helpful to include</p>
           <ul class="mt-3 space-y-2 text-sm">
             {
