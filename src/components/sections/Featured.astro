@@ -34,10 +34,10 @@ const markers = [
   <div class="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:items-start lg:gap-14">
     <Reveal>
       <div class="bezel overflow-hidden">
-        <div class="flex h-10 items-center gap-3 border-b-2 border-[#3d3d45] px-4" aria-hidden="true">
+        <div class="flex h-10 items-center gap-3 border-b border-[#3d3d45] px-4" aria-hidden="true">
           <span class="led bg-teal"></span>
-          <span class="font-mono text-[11px] tracking-[0.2em] text-[#b9b3a7] uppercase">Main control system</span>
-          <span class="ml-auto truncate font-mono text-[11px] text-[#b9b3a7]">{liveHost}</span>
+          <span class="font-mono text-xs tracking-[0.12em] text-[#b9b3a7] uppercase">Main control system</span>
+          <span class="ml-auto truncate font-mono text-xs text-[#b9b3a7]">{liveHost}</span>
         </div>
         <div class="relative m-1.5 overflow-hidden rounded-[10px] bg-[#101014]">
           <Image
@@ -51,7 +51,7 @@ const markers = [
           {
             markers.map((m) => (
               <span
-                class="absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#2b2b30] bg-teal font-mono text-xs font-bold text-[#2b2b30] shadow-[2px_2px_0_0_#2b2b30]"
+                class="absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#2b2b30] bg-teal-deep font-mono text-xs font-bold text-[#2b2b30] shadow-[2px_2px_0_0_#2b2b30]"
                 style={`left:${m.x}%; top:${m.y}%`}
                 aria-hidden="true"
               >
@@ -65,7 +65,7 @@ const markers = [
         {
           markers.map((m) => (
             <li class="flex gap-2 text-sm">
-              <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-teal font-mono text-[10px] font-bold text-[#2b2b30]">
+              <span class="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-teal-deep font-mono text-xs font-bold text-[#2b2b30]">
                 {m.n}
               </span>
               <span>

@@ -2,7 +2,15 @@
 
 Branch: `astro-migration`. Commits so far: Next.js → Astro migration + redesign; the laboratory; and the **orbit-controls / composition fix pass** described first below. Earlier notes follow.
 
-## Robot, lab and dependency pass (latest, 2026-12-25)
+## Design clean-up pass (latest, 2026-12-25)
+- **Line hierarchy**: the 2px outline + hard shadow (`.outlined`, `.bezel`) is only for screens, the notebook and the primary button. Ordinary boxes use `.card` (1px `--line-soft`); fields and secondary buttons use `--line-control` (3:1).
+- **Hero**: two actions (Discuss your project / View work); view controls are icon-only (`.btn-icon`). The 3D switch is in the header from `lg`, in the hero between `md` and `lg`, and in the mobile menu below that.
+- **Phones**: Work shows three projects and a "Show more" button (all without JS); service cards put the art beside the text; back-to-top only appears while scrolling up. Page height at 390 px: 12,827 to about 10,200.
+- **Text**: nothing under 12px. Links use `--link` (teal; ink sections set a brighter one). Geist Mono uses `font-display: swap` (it was `optional` and not preloaded, so first visits got Courier).
+- **Robot bubble** closes after six seconds (`BUBBLE_MS`), replacing the earlier "stays until the section scrolls past".
+- Still open: results for one or two client projects and real testimonials (needs content from the owner).
+
+## Robot, lab and dependency pass (2026-12-25)
 - **Why the page robot had disappeared**: `setupProcess` passed `onRefresh: () => apply()` to `ScrollTrigger.create()` before `apply` was defined; ScrollTrigger calls it synchronously, so setup threw and the Process, About, Contact and robot scenes never started. The trigger is now created last, and each scene is set up in its own `try/catch` (`src/scroll/choreography.ts`).
 - **One robot, two places**: the body is `RobotRig` (`src/lab/scene/robot-rig.ts`): jointed hips, knees, ankles, shoulders, elbows, neck and antenna, with a face display. `Robot` (`scene/robot.ts`) drives it in the room. `src/lab/page-robot.ts` draws it on a small transparent canvas beside the page. The SVG in `PageRobot.astro` is the stand-in until that loads, and whenever the 3D lab is off.
 - **Page robot motion** (`src/scroll/sections/robot.ts`): moves from the top of the viewport to the bottom as the page is read; faces the reader going down, turns its back going up; waves or gestures at each section; stops drawing five seconds after the last movement. Shown from 1280 px (bubble from 1360 px).

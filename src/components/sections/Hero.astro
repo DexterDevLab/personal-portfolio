@@ -42,8 +42,9 @@ const liveHost = featured.data.liveUrl ? new URL(featured.data.liveUrl).host : u
             Discuss your project
             <ArrowRight class="size-4" aria-hidden="true" />
           </Button>
-          <Button href="/#work" variant="secondary">Explore my work</Button>
-          <ModeSwitch />
+          <Button href="/#work" variant="secondary">View work</Button>
+          <!-- Elsewhere the switch is in the header (lg) or the mobile menu -->
+          <ModeSwitch class="hidden md:inline-flex lg:hidden" />
         </div>
         {
           site.availability.show && (

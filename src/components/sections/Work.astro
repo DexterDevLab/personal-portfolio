@@ -1,4 +1,5 @@
 ---
+import { ChevronDown } from "@lucide/astro";
 import type { CollectionEntry } from "astro:content";
 import Section from "@/components/ui/Section.astro";
 import SectionHeading from "@/components/ui/SectionHeading.astro";
@@ -9,40 +10,39 @@ import { workIntro } from "@/data/about";
 import PartnerText from "@/components/ui/PartnerText.astro";
 
 /**
- * The client-work rack: the first two builds get wide frames on the top
- * row, the rest sit two across below.
+ * The client-work rack, two across; the first two builds get wide frames.
+ * Phones show three and a "Show more" button (all of them without JS).
  */
 interface Props {
   projects: CollectionEntry<"work">[];
 }
 const { projects } = Astro.props;
-const top = projects.slice(0, 2);
-const rest = projects.slice(2);
+/** Phones start with this many projects (keep in step with the nth-child below). */
+const PHONE_COUNT = 3;
+const hidden = Math.max(0, projects.length - PHONE_COUNT);
 ---
 
 <Section id="work" tone="deep">
   <SectionHeading eyebrow="Selected client work" title="Websites I've built with PandaVisuals.">
     <PartnerText text={workIntro} />
   </SectionHeading>
-  <div class="grid gap-x-8 gap-y-10 md:grid-cols-2">
+  <div class="work-grid grid gap-x-8 gap-y-12 sm:grid-cols-2" data-work-grid>
     {
-      top.map((project, i) => (
-        <Reveal delay={i * 0.06} class="relative">
-          <ProjectCard project={project} index={i + 1} wide display />
-        </Reveal>
-      ))
-    }
-  </div>
-  <div class="h-10" aria-hidden="true"></div>
-  <div class="grid gap-x-8 gap-y-10 sm:grid-cols-2">
-    {
-      rest.map((project, i) => (
+      projects.map((project, i) => (
         <Reveal delay={(i % 2) * 0.06} class="relative">
-          <ProjectCard project={project} index={i + 3} display />
+          <ProjectCard project={project} index={i + 1} wide={i < 2} display />
         </Reveal>
       ))
     }
   </div>
+  {
+    hidden > 0 && (
+      <button type="button" class="btn mt-8 w-full sm:hidden" data-work-more hidden>
+        Show {hidden} more projects
+        <ChevronDown class="size-4" aria-hidden="true" />
+      </button>
+    )
+  }
   <Reveal delay={0.2}>
     <p class="mt-8 max-w-2xl text-sm text-muted">
       More work available on request —{" "}
@@ -54,3 +54,24 @@ const rest = projects.slice(2);
   </Reveal>
 </Section>
 
+<style>
+  @media (max-width: 639px) {
+    .work-grid[data-collapsed] > :global(:nth-child(n + 4)) {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const grid = document.querySelector<HTMLElement>("[data-work-grid]");
+  const more = document.querySelector<HTMLButtonElement>("[data-work-more]");
+  if (grid && more) {
+    grid.dataset.collapsed = "";
+    more.hidden = false;
+    more.addEventListener("click", () => {
+      delete grid.dataset.collapsed;
+      more.remove();
+      grid.children[3]?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+    });
+  }
+</script>

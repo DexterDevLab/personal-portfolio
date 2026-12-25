@@ -2,7 +2,8 @@
 import { ArrowUp } from "@lucide/astro";
 ---
 
-<!-- Hidden until #top leaves the viewport; the observer keeps work off the scroll thread. -->
+<!-- Hidden until #top leaves the viewport. On phones it sits over the text, so there it
+     only shows while the reader scrolls back up. -->
 <button
   type="button"
   aria-label="Back to top"
@@ -18,12 +19,33 @@ import { ArrowUp } from "@lucide/astro";
   const top = document.getElementById("top");
 
   if (button && top) {
-    const observer = new IntersectionObserver(([entry]) => {
-      const visible = !entry.isIntersecting;
+    const phone = matchMedia("(max-width: 767px)");
+    let below = false;
+    let goingUp = false;
+    let lastY = window.scrollY;
+    const sync = () => {
+      const visible = below && (!phone.matches || goingUp);
       button.toggleAttribute("data-visible", visible);
       button.tabIndex = visible ? 0 : -1;
-    });
-    observer.observe(top);
+    };
+    new IntersectionObserver(([entry]) => {
+      below = !entry.isIntersecting;
+      sync();
+    }).observe(top);
+    phone.addEventListener("change", sync);
+    window.addEventListener(
+      "scroll",
+      () => {
+        const y = window.scrollY;
+        if (Math.abs(y - lastY) < 12) return; // ignore jitter
+        const up = y < lastY;
+        lastY = y;
+        if (up === goingUp) return;
+        goingUp = up;
+        sync();
+      },
+      { passive: true },
+    );
 
     button.addEventListener("click", () => {
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
