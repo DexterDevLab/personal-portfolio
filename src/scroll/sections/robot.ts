@@ -1,13 +1,16 @@
 /**
- * The page robot (PageRobot.astro): fixed in the viewport's left margin, it
- * "walks" as the page scrolls past — legs and arms swing with scroll speed,
- * the body bobs — and settles when scrolling stops. It steps out below the
- * hero, cruises at ~55 % of the viewport, and stops above the footer. At
- * each section it says a short line in its bubble, kept up for as long as
- * that section is beside it. Wide screens only (the
- * CSS hides it below 1280px) and never with reduced motion (the "static"
- * mode never calls this).
+ * The page robot (PageRobot.astro) walks down the left margin with the
+ * reader. It steps out below the hero near the top of the viewport and works
+ * its way down to the bottom as the page scrolls by: facing the reader on the
+ * way down, back turned on the way up, legs and arms moving with the scroll
+ * speed. When scrolling stops it comes to rest and turns toward the content.
+ * At each section it says a line, kept up while that section is beside it.
+ *
+ * It is the room's 3D robot (src/lab/page-robot.ts) when the 3D lab is on,
+ * and the flat SVG drawing otherwise. Wide screens only, and never with
+ * reduced motion (the "static" mode never calls this).
  */
+import type { PageRobotView } from "@/lab/page-robot";
 import type { SectionContext } from "../signal";
 
 const LINES: Record<string, string> = {
@@ -18,129 +21,206 @@ const LINES: Record<string, string> = {
   about: "A little about the developer behind the lab.",
   contact: "Ready when you are. Tell me about your project!",
 };
+/** Sections it greets with a wave; at the others it gestures toward the content. */
+const WAVES = new Set(["panda-central", "contact"]);
 
-const CRUISE = 0.55; // viewport fraction the robot walks at
+const REST_HEADING = 0.35; // standing: turned a little toward the content
+const BLINK_MS = 160;
+/** Keep breathing this long after the last movement, then stop drawing. */
+const IDLE_MS = 5000;
+
+const damp = (from: number, to: number, lambda: number, dt: number) => to + (from - to) * Math.exp(-lambda * dt);
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 export function setupRobot(ctx: SectionContext): () => void {
   const robot = document.querySelector<HTMLElement>("[data-page-robot]");
   const bubble = robot?.querySelector<HTMLElement>("[data-robot-bubble]");
   const bubbleText = robot?.querySelector<HTMLElement>("[data-robot-bubble-text]");
+  const canvas = robot?.querySelector<HTMLCanvasElement>("[data-robot-canvas]");
   const legs = [...(robot?.querySelectorAll<SVGGElement>("[data-robot-leg]") ?? [])];
   const arms = [...(robot?.querySelectorAll<SVGGElement>("[data-robot-arm]") ?? [])];
   const torso = robot?.querySelector<SVGGElement>("[data-robot-torso]");
   const head = robot?.querySelector<SVGGElement>("[data-robot-head]");
   const eyes = [...(robot?.querySelectorAll<SVGRectElement>(".page-robot__eye") ?? [])];
-  const hero = document.querySelector<HTMLElement>("[data-page-body]");
+  const page = document.querySelector<HTMLElement>("[data-page-body]");
   const contact = document.getElementById("contact");
-  if (!robot || !bubble || !bubbleText || !torso || !head || !hero || !contact || legs.length < 2) return () => {};
+  if (!robot || !bubble || !bubbleText || !canvas || !torso || !head || !page || !contact || legs.length < 2) return () => {};
 
-  // Only where the margin fits it (PageRobot.astro hides it below 1360px too)
-  const room = matchMedia("(min-width: 1360px)");
-  const syncRoom = () => {
-    if (room.matches) robot.dataset.active = "";
-    else delete robot.dataset.active;
-  };
-  syncRoom();
-  room.addEventListener("change", syncRoom);
+  robot.dataset.active = "";
 
-  // ----- walking -----
-  let phase = 0; // gait phase, radians
-  let swing = 0; // current stride amplitude (0 when standing)
+  let view: PageRobotView | null = null;
+  let stopped = false;
+
+  // ----- state -----
   let lastY = window.scrollY;
-  let lastMove = performance.now();
-  let raf = 0;
-  let shown = false;
-  let look = 0; // 0 = straight ahead, 1 = turned toward the section title
+  let velocity = 0; // smoothed scroll speed, px/s
+  let phase = 0;
+  let stride = 0;
+  let heading = REST_HEADING;
+  let look = 0;
   let lookTarget = 0;
-  let blink = 1; // eye scaleY
+  let y = -1; // viewport position; -1 = not placed yet
+  let shown = false;
+  let gesture: "wave" | "present" = "wave";
+  let gestureWeight = 0;
+  let gestureUntil = 0;
+  let blinkStart = -Infinity;
+  let activeUntil = 0;
+  let talking = false;
+  let talkUntil = 0;
+  let raf = 0;
+  let last = 0;
 
-  const place = () => {
+  /** Follow the page down; returns true while still catching up. */
+  const place = (dt: number) => {
     const vh = window.innerHeight;
     const h = robot.offsetHeight || 120;
-    const bodyTop = hero.getBoundingClientRect().top; // where the page below the hero starts
+    const bodyTop = page.getBoundingClientRect().top; // where the page below the hero starts
     const contactBottom = contact.getBoundingClientRect().bottom;
-    // Step out below the hero, cruise, then stop above the footer.
-    let y = Math.max(vh * CRUISE, bodyTop + 24);
-    y = Math.min(y, contactBottom - h - 24);
-    robot.style.transform = `translate3d(0, ${Math.round(y)}px, 0)`;
+    // From just under the header (leaving room for the bubble) to the bottom edge
+    const read = clamp((vh - bodyTop) / Math.max(1, contactBottom - bodyTop), 0, 1);
+    const top = Math.max(190, vh * 0.24);
+    const wanted = top + (Math.max(top, vh - h - 40) - top) * read;
+    y = y < 0 ? wanted : damp(y, wanted, 6, dt);
+    // Never over the hero, never over the footer
+    const at = Math.min(Math.max(y, bodyTop + 24), contactBottom - h - 24);
+    robot.style.transform = `translate3d(0, ${at.toFixed(1)}px, 0)`;
     const visible = bodyTop < vh * 0.9;
     if (visible !== shown) {
       shown = visible;
       robot.style.opacity = visible ? "1" : "0";
     }
+    return Math.abs(y - wanted) > 0.3;
   };
 
-  const pose = () => {
-    const s = Math.sin(phase) * swing;
-    const bob = Math.abs(Math.cos(phase)) * swing * 0.12;
+  const drawFlat = (blink: number) => {
+    const s = Math.sin(phase) * stride;
+    const bob = Math.abs(Math.cos(phase)) * stride * 1.5;
     legs[0]!.style.transform = `rotate(${s * 28}deg)`;
     legs[1]!.style.transform = `rotate(${-s * 28}deg)`;
     arms[0]!.style.transform = `rotate(${-s * 22}deg)`;
-    arms[1]!.style.transform = `rotate(${s * 22}deg)`;
+    arms[1]!.style.transform = `rotate(${s * 22 - gestureWeight * 95}deg)`;
     torso.style.transform = `translateY(${-bob}px)`;
     // A small tilt toward the title (pivot at the neck) and the eyes glance that way
-    head.style.transform = `translateY(${-bob * 1.4}px) rotate(${s * 2 + look * 6}deg)`;
+    head.style.transform = `translateY(${-bob * 1.2}px) rotate(${s * 2 + look * 6}deg)`;
     eyes.forEach((e) => (e.style.transform = `translateX(${look * 3}px) scaleY(${blink})`));
   };
-  const settled = () => swing === 0 && Math.abs(look - lookTarget) < 0.005 && blink === 1;
 
   const tick = (now: number) => {
     raf = 0;
-    const y = window.scrollY;
-    const dy = y - lastY;
-    lastY = y;
-    if (dy !== 0) {
-      lastMove = now;
-      phase += Math.min(0.35, Math.abs(dy) * 0.02) * Math.sign(dy);
-      swing = Math.min(1, swing + 0.15);
-    } else if (now - lastMove > 120) {
-      // Come to rest: ease the stride out and the legs back together.
-      swing *= 0.82;
-      const rest = Math.round(phase / Math.PI) * Math.PI;
-      phase += (rest - phase) * 0.2;
-      if (swing < 0.01) {
-        swing = 0;
-        phase = rest;
-      }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    last = now;
+
+    const scrollY = window.scrollY;
+    velocity = damp(velocity, (scrollY - lastY) / dt, 12, dt);
+    lastY = scrollY;
+    const speed = Math.abs(velocity);
+    const moving = speed > 20;
+    if (moving) activeUntil = now + IDLE_MS;
+
+    const catchingUp = place(dt);
+    stride = damp(stride, moving ? clamp(0.45 + speed / 900, 0, 1) : 0, moving ? 10 : 7, dt);
+    if (stride < 0.004) stride = 0;
+    if (stride > 0) phase += dt * clamp(5 + speed * 0.006, 5, 13);
+
+    // Down the page = toward the reader; up = turned around
+    const wantHeading = moving ? (velocity > 0 ? 0.12 : Math.PI) : REST_HEADING;
+    heading = damp(heading, wantHeading, 8, dt);
+    look = damp(look, lookTarget, 7, dt);
+    gestureWeight = damp(gestureWeight, now < gestureUntil ? 1 : 0, 8, dt);
+
+    const sinceBlink = now - blinkStart;
+    const blink = sinceBlink < BLINK_MS ? Math.abs(sinceBlink / (BLINK_MS / 2) - 1) : 1;
+
+    if (shown) {
+      if (view) {
+        view.render({
+          t: now / 1000,
+          phase,
+          stride,
+          heading,
+          look,
+          blink,
+          talking: talking && now < talkUntil,
+          gesture,
+          // With its back turned the arm would point away from the content
+          gestureWeight: gestureWeight * Math.max(0, Math.cos(heading)),
+        });
+      } else drawFlat(blink);
     }
-    look += (lookTarget - look) * 0.12;
-    if (Math.abs(look - lookTarget) < 0.005) look = lookTarget;
-    place();
-    pose();
-    if (!settled() || dy !== 0) raf = requestAnimationFrame(tick);
+
+    const busy =
+      moving || catchingUp || stride > 0 || sinceBlink < BLINK_MS || Math.abs(heading - wantHeading) > 0.01 || Math.abs(look - lookTarget) > 0.005 || gestureWeight > 0.005;
+    if (busy || (shown && now < activeUntil)) raf = requestAnimationFrame(tick);
+    else last = 0;
   };
   const wake = () => {
-    if (!raf) raf = requestAnimationFrame(tick);
+    if (!raf && !stopped) raf = requestAnimationFrame(tick);
+  };
+  const onResize = () => {
+    view?.resize();
+    wake();
   };
 
   window.addEventListener("scroll", wake, { passive: true });
-  window.addEventListener("resize", wake, { passive: true });
-  place();
-  pose();
+  window.addEventListener("resize", onResize, { passive: true });
+  wake();
 
-  // Blink now and then
   const blinker = window.setInterval(() => {
-    blink = 0.15;
+    if (!shown || document.hidden) return;
+    blinkStart = performance.now();
     wake();
-    window.setTimeout(() => {
-      blink = 1;
-      wake();
-    }, 110);
   }, 3800);
+
+  // ----- 3D body: loaded once the lab itself is up, so it never competes
+  // with the hero; the SVG stands in until then (and for good without WebGL) -----
+  const lab = document.querySelector<HTMLElement>("[data-lab]");
+  const load3d = async () => {
+    if (stopped || view || document.documentElement.dataset.view !== "lab") return;
+    try {
+      const { createPageRobot } = await import("@/lab/page-robot");
+      if (stopped || view) return;
+      view = createPageRobot(canvas, lab?.dataset.logoSrc, () => {
+        activeUntil = performance.now() + 500;
+        wake();
+      });
+      robot.dataset.skin = "3d";
+      wake();
+    } catch (error) {
+      console.warn("[page robot] staying with the flat drawing:", error);
+    }
+  };
+  if (lab?.dataset.labState === "ready") void load3d();
+  else lab?.addEventListener("lab:ready", load3d, { once: true });
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    view?.dispose();
+    view = null;
+    delete robot.dataset.skin;
+    wake();
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost);
 
   // ----- bubbles: one line per section, shown for as long as the section is
   // the one beside the robot (it stays up until the section scrolls past) -----
   let current: string | null = null;
   const say = (id: string, text: string) => {
+    const now = performance.now();
     current = id;
     bubbleText.textContent = text;
     bubble.classList.add("is-on");
+    talking = true;
+    talkUntil = now + 2600;
+    gesture = WAVES.has(id) ? "wave" : "present";
+    gestureUntil = now + 2200;
+    activeUntil = now + IDLE_MS;
     lookTarget = 1; // glance at the section title while speaking
     wake();
   };
   const hush = (id: string) => {
     if (current !== id) return; // another section already took over
     current = null;
+    talking = false;
     bubble.classList.remove("is-on");
     lookTarget = 0;
     wake();
@@ -160,12 +240,19 @@ export function setupRobot(ctx: SectionContext): () => void {
   }
 
   return () => {
-    room.removeEventListener("change", syncRoom);
+    stopped = true;
     window.removeEventListener("scroll", wake);
-    window.removeEventListener("resize", wake);
+    window.removeEventListener("resize", onResize);
+    lab?.removeEventListener("lab:ready", load3d);
+    canvas.removeEventListener("webglcontextlost", onContextLost);
     if (raf) cancelAnimationFrame(raf);
     window.clearInterval(blinker);
     bubble.classList.remove("is-on");
+    view?.dispose();
+    view = null;
+    // A disposed canvas can't get a new context: leave a fresh one for next time.
+    canvas.replaceWith(canvas.cloneNode());
+    delete robot.dataset.skin;
     delete robot.dataset.active;
     robot.style.opacity = "0";
   };

@@ -117,14 +117,20 @@ export function buildClock(ctx: BuildContext, opts: ClockOptions): { group: Grou
   let shownSecond = now.s;
   second.rotation.z = -(shownSecond / 60) * TWO_PI;
   let tickStart = -1;
+  let lastEpoch = -1;
   let fromAngle = second.rotation.z;
   const TICK = 0.16;
 
   const animator: Animator = {
     id: group.name,
     update: (_dt, t) => {
-      now = zoned(Date.now());
-      setSlowHands(now);
+      // Intl formatting is costly; once a second is all the hands need
+      const epoch = Math.floor(Date.now() / 1000);
+      if (epoch !== lastEpoch) {
+        lastEpoch = epoch;
+        now = zoned(epoch * 1000);
+        setSlowHands(now);
+      }
       if (now.s !== shownSecond) {
         shownSecond = now.s;
         fromAngle = second.rotation.z;

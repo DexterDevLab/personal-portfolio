@@ -80,13 +80,21 @@ async function start(body: HTMLElement, mode: Exclude<ChoreoMode, "static">): Pr
   const [work, services, process, about, contact, robot] = sections;
   let stopRobot: (() => void) | null = null;
   const gsapCtx = gsap.context(() => {
-    work.setupWork(ctx);
-    services.setupServices(ctx);
-    process.setupProcess(ctx);
-    about.setupAbout(ctx);
-    contact.setupContact(ctx);
+    // Each scene on its own: one that fails must not take the others down.
+    const scene = (name: string, setup: () => void) => {
+      try {
+        setup();
+      } catch (error) {
+        console.error(`[choreography] ${name} scene failed:`, error);
+      }
+    };
+    scene("work", () => work.setupWork(ctx));
+    scene("services", () => services.setupServices(ctx));
+    scene("process", () => process.setupProcess(ctx));
+    scene("about", () => about.setupAbout(ctx));
+    scene("contact", () => contact.setupContact(ctx));
     // The page robot only has room in the margin of the "full" mode
-    if (mode === "full") stopRobot = robot.setupRobot(ctx);
+    if (mode === "full") scene("robot", () => (stopRobot = robot.setupRobot(ctx)));
   }, body);
 
   // Layout settles after fonts/images and when the hero changes (3D lab on/off):

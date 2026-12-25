@@ -1,6 +1,6 @@
-import { Group, Mesh } from "three";
+import { Group } from "three";
 import { PALETTE, ROOM } from "../config";
-import { cyl, rbox } from "../geometry";
+import { PartBuilder, cyl, rbox } from "../geometry";
 import type { Animator, BuildContext } from "./types";
 
 /**
@@ -16,39 +16,37 @@ export class MechArm {
   busy = false;
 
   constructor(ctx: BuildContext, x: number, z: number) {
-    const mats = ctx.makeMaterials();
     const g = this.group;
     g.name = "arm";
     g.position.set(x, ROOM.height - 0.1, z);
 
-    const trolley = new Mesh(rbox(0.3, 0.16, 0.22, 0.04), mats.toon(PALETTE.charcoal));
-    trolley.position.y = -0.1;
-    g.add(trolley);
+    const parts = new PartBuilder(ctx.makeMaterials());
+    const { outline } = ctx.shared;
+    parts.add(rbox(0.3, 0.16, 0.22, 0.04), PALETTE.charcoal, { position: [0, -0.1, 0] }).build(g, outline);
 
     this.yaw.position.y = -0.18;
     g.add(this.yaw);
-
-    const shoulder = new Mesh(cyl(0.09, 0.09, 0.12, 12), mats.toon(PALETTE.orange));
-    const upper = new Mesh(rbox(0.1, 0.9, 0.1, 0.04), mats.toon(PALETTE.metal));
-    upper.position.y = -0.5;
-    this.yaw.add(shoulder, upper);
+    parts
+      .add(cyl(0.09, 0.09, 0.12, 16), PALETTE.orange)
+      .add(rbox(0.1, 0.9, 0.1, 0.04), PALETTE.metal, { position: [0, -0.5, 0] })
+      .build(this.yaw, outline);
 
     this.elbow.position.y = -0.95;
     this.yaw.add(this.elbow);
-    const joint = new Mesh(cyl(0.08, 0.08, 0.14, 12), mats.toon(PALETTE.orange));
-    joint.rotation.z = Math.PI / 2;
-    const fore = new Mesh(rbox(0.08, 0.7, 0.08, 0.03), mats.toon(PALETTE.metal));
-    fore.position.y = -0.38;
-    this.elbow.add(joint, fore);
+    parts
+      .add(cyl(0.08, 0.08, 0.14, 16), PALETTE.orange, { rotation: [0, 0, Math.PI / 2] })
+      .add(rbox(0.08, 0.7, 0.08, 0.03), PALETTE.metal, { position: [0, -0.38, 0] })
+      .build(this.elbow, outline);
 
     this.wrist.position.y = -0.74;
     this.elbow.add(this.wrist);
-    const palm = new Mesh(rbox(0.16, 0.08, 0.12, 0.03), mats.toon(PALETTE.charcoal));
-    const fingerL = new Mesh(rbox(0.04, 0.14, 0.08, 0.015), mats.toon(PALETTE.teal));
-    fingerL.position.set(-0.06, -0.1, 0);
-    const fingerR = fingerL.clone();
-    fingerR.position.x = 0.06;
-    this.wrist.add(palm, fingerL, fingerR);
+    parts
+      .add(rbox(0.16, 0.08, 0.12, 0.03), PALETTE.charcoal)
+      .add(rbox(0.04, 0.14, 0.08, 0.015), PALETTE.teal, { position: [-0.06, -0.1, 0] })
+      .add(rbox(0.04, 0.14, 0.08, 0.015), PALETTE.teal, { position: [0.06, -0.1, 0] })
+      .build(this.wrist, outline);
+    // It sways, so it is left out of the room's one-off shadow map
+    g.traverse((o) => (o.castShadow = false));
 
     // Resting pose: tucked up a little
     this.elbow.rotation.x = 0.5;

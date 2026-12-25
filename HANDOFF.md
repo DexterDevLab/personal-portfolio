@@ -2,7 +2,16 @@
 
 Branch: `astro-migration`. Commits so far: Next.js → Astro migration + redesign; the laboratory; and the **orbit-controls / composition fix pass** described first below. Earlier notes follow.
 
-## Robot chest emblem (latest)
+## Robot, lab and dependency pass (latest, 2026-12-25)
+- **Why the page robot had disappeared**: `setupProcess` passed `onRefresh: () => apply()` to `ScrollTrigger.create()` before `apply` was defined; ScrollTrigger calls it synchronously, so setup threw and the Process, About, Contact and robot scenes never started. The trigger is now created last, and each scene is set up in its own `try/catch` (`src/scroll/choreography.ts`).
+- **One robot, two places**: the body is `RobotRig` (`src/lab/scene/robot-rig.ts`): jointed hips, knees, ankles, shoulders, elbows, neck and antenna, with a face display. `Robot` (`scene/robot.ts`) drives it in the room. `src/lab/page-robot.ts` draws it on a small transparent canvas beside the page. The SVG in `PageRobot.astro` is the stand-in until that loads, and whenever the 3D lab is off.
+- **Page robot motion** (`src/scroll/sections/robot.ts`): moves from the top of the viewport to the bottom as the page is read; faces the reader going down, turns its back going up; waves or gestures at each section; stops drawing five seconds after the last movement. Shown from 1280 px (bubble from 1360 px).
+- **Rendering**: `PartBuilder` merges a prop into one vertex-coloured mesh plus one outline hull (238 to about 154 draw calls). Outline normals are summed per corner so rims no longer tear. Furniture shadows are rendered once (`shadowMap.autoUpdate = false`; set `needsUpdate` if furniture moves). A run of slow frames lowers the pixel ratio in steps.
+- **Room**: the right wall hides when the camera is outside it, like the others; the clocks hang higher so the cabinet doesn't cover Berlin.
+- The contact schema uses `zod/mini` (form script 86 KB to 19 KB).
+- **Dependencies**: `npm audit` is at 0. Four build-time libraries are pinned to patched versions through `overrides` in `package.json` (`tar`, `path-to-regexp`, and svgo's `css-select` / `css-what` / `domutils`) because Astro and the Vercel adapter still ask for the old ones; drop them once upstream catches up. Don't run `npm audit fix --force`: it downgrades Astro to 5.
+
+## Robot chest emblem
 Both robots wear the logo's symbol on the chest, animated like the plaque. 3D: `src/lab/scene/emblem.ts` (`buildEmblem`) rasterises the symbol group from `logo.svg` onto a 0.2-unit plane printed straight on the torso (no plate; sized to the flat part of the rounded front), with the antenna ball as a tiny beacon sphere and a glow plane over the `<>`; `Robot.animator()` calls `emblem.update(t)` every frame. Page robot (`PageRobot.astro`): the symbol's paths are inlined on the SVG chest; CSS keyframes blink the ball (`robot-beacon`) and breathe the `<>` glow (`robot-code-glow`), off under reduced motion.
 
 ## Logo beacon + light-theme teal text (latest)

@@ -14,7 +14,9 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   return renderer;
 }
 
-export function applyPixelRatio(renderer: WebGLRenderer) {
+/** `quality` < 1 lowers the resolution on devices that can't keep up. */
+export function applyPixelRatio(renderer: WebGLRenderer, quality = 1) {
   const narrow = matchMedia("(max-width: 767px)").matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? DPR.narrow : DPR.desktop));
+  const full = Math.min(window.devicePixelRatio || 1, narrow ? DPR.narrow : DPR.desktop);
+  renderer.setPixelRatio(Math.max(Math.min(full, DPR.floor), full * quality));
 }

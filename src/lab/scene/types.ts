@@ -27,10 +27,14 @@ export interface StationDefinition {
   onSelect?(): void | (() => void);
 }
 
-export interface BuildContext {
-  shared: SharedMaterials;
+export interface BuildContext extends RigContext {
   textures: LabTextures;
   reducedMotion: boolean;
+}
+
+/** What a self-contained prop (the robot, its emblem) needs to build itself. */
+export interface RigContext {
+  shared: SharedMaterials;
   makeMaterials(): MaterialSet;
   /** Site logo URL for the wall sign. */
   logoSrc?: string;

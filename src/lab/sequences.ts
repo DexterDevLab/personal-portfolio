@@ -29,7 +29,7 @@ export function press(ctx: SequenceContext, target: Group | Mesh) {
   gsap.to(target.scale, { y: 0.95, duration: 0.09, yoyo: true, repeat: 1, ease: "power1.out", onUpdate: ctx.requestRender, onComplete: () => target.scale.y = 1 });
 }
 
-/** Robot turns toward a point and raises an arm; `null` relaxes. */
+/** Robot turns toward a point and raises an arm straight at it; `null` relaxes. */
 export function robotPoint(ctx: SequenceContext, robot: Robot, point: Vector3 | null) {
   if (point) robot.lookTarget.copy(point);
   const local = point ? robot.group.worldToLocal(point.clone()) : null;
@@ -37,8 +37,8 @@ export function robotPoint(ctx: SequenceContext, robot: Robot, point: Vector3 | 
   const duration = ctx.reducedMotion ? 0 : 0.5;
   gsap.killTweensOf([robot.body.rotation, robot.armRight.rotation, robot.armLeft.rotation]);
   gsap.to(robot.body.rotation, { y: yaw, duration, ease: "power2.out", onUpdate: ctx.requestRender });
-  gsap.to(robot.armRight.rotation, { z: point ? -1.9 : 0.15, x: point ? -0.4 : 0, duration, ease: "power2.out", onUpdate: ctx.requestRender });
-  gsap.to(robot.armLeft.rotation, { z: -0.15, x: 0, duration, ease: "power2.out", onUpdate: ctx.requestRender });
+  gsap.to(robot.armRight.rotation, { z: 0.14, x: point ? -1.5 : 0, duration, ease: "power2.out", onUpdate: ctx.requestRender });
+  gsap.to(robot.armLeft.rotation, { z: -0.14, x: 0, duration, ease: "power2.out", onUpdate: ctx.requestRender });
 }
 
 /**
