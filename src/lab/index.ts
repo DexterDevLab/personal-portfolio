@@ -4,7 +4,7 @@
  * and teardown. Loaded lazily by src/lab/ui.ts; talks back via CustomEvents.
  */
 import { gsap } from "gsap";
-import { DirectionalLight, HemisphereLight, Material, MathUtils, Raycaster, Scene, Vector2, Vector3, type Mesh } from "three";
+import { DirectionalLight, HemisphereLight, Material, MathUtils, PCFShadowMap, Raycaster, Scene, Vector2, Vector3, type Mesh } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CAMERA, ROOM } from "./config";
 import { OVERVIEW_POSE, createCamera, frame, type CameraPose } from "./camera";
@@ -99,6 +99,15 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
   scene.add(new HemisphereLight(0xfff6ea, 0x8a7f74, 1.25));
   const sun = new DirectionalLight(0xffffff, 2.1);
   sun.position.set(5, 8, 6);
+  // The furniture stands still, so its shadows are drawn once and reused
+  // (`shadowMap.needsUpdate` redraws them). The walkers use a contact disc.
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 6, bottom: -6, near: 1, far: 22 });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   scene.add(sun);
 
   const gradientMap = makeGradientMap();
@@ -132,6 +141,9 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
   let frames = 0;
   let pointerDirty = false;
   let paused = false;
+  // Automatic quality: a run of slow frames lowers the resolution one step.
+  let quality = 1;
+  let slowFrames = 0;
   const lastCam = new Vector3(Infinity, Infinity, Infinity);
 
   const requestRender = () => {
@@ -144,6 +156,13 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
   const tick = (now: number) => {
     raf = 0;
     const dt = MathUtils.clamp(last ? (now - last) / 1000 : 0, 0, 0.05);
+    const gap = last ? now - last : 0;
+    if (gap > 0 && gap < 250) slowFrames = gap > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+    if (slowFrames > 50 && quality > 0.6) {
+      slowFrames = 0;
+      quality -= 0.2;
+      resize();
+    }
     last = now;
     let any = false;
     if (pointerDirty) {
@@ -177,6 +196,8 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
     if (!camera.position.equals(lastCam)) {
       lastCam.copy(camera.position);
       updateWalls();
+      // With nothing hovered or selected the assistant looks at the visitor
+      if (robot && !state.hovered && state.active === null) robot.lookTarget.copy(camera.position);
       dirty = true;
     }
     if (dirty || any) {
@@ -195,7 +216,7 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
     const p = camera.position;
     const showBack = p.z > ROOM.minZ + 0.4;
     const showLeft = p.x > ROOM.minX + 0.4;
-    const showRight = p.x < ROOM.maxX - 0.4 || p.z > ROOM.rightWallEndZ + 0.4;
+    const showRight = p.x < ROOM.maxX - 0.4;
     back.visible = skirtBack.visible = showBack;
     left.visible = skirtLeft.visible = showLeft;
     right.visible = skirtRight.visible = showRight;
@@ -207,7 +228,7 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
   const resize = () => {
     const { w, h } = stageSize();
     if (!w || !h) return;
-    applyPixelRatio(renderer);
+    applyPixelRatio(renderer, quality);
     renderer.setSize(w, h, false);
     const framed = frame(camera, currentPose, w / h);
     if (travel?.isActive()) {
@@ -629,17 +650,16 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
     // A loop through the free floor between the stations (clear of the
     // desks, the bench, the terminal, the notebook table and the lamp).
     robot.setPath([
-      new Vector3(1.6, 0, -0.8), // beside the console
+      new Vector3(-0.2, 0, 1.45), // the open floor, in plain view: where it greets
+      new Vector3(0.45, 0, 0.1),
+      new Vector3(1.75, 0, -0.45), // between the notebook and the console
       new Vector3(0.3, 0, -0.9),
       new Vector3(-0.6, 0, -0.4),
       new Vector3(-2.55, 0, -1.6), // along the experiment shelves…
       new Vector3(-2.7, 0, -0.1), // …to their front end
       new Vector3(-0.7, 0, 0.2),
-      new Vector3(-0.4, 0, 1.45), // between the bench and the terminal
-      new Vector3(0.5, 0, 0.5),
-      new Vector3(1.9, 0, -0.2), // past the notebook
     ]);
-    robot.group.rotation.y = -0.6;
+    robot.group.rotation.y = 0.7;
     robot.roaming = !state.reducedMotion;
     scene.add(robot.group);
     animators.push(robot.animator());
@@ -656,21 +676,27 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
     const consoleStation = stations.get("console")!;
     consoleStation.onSelect = () => {
       room!.lamp.visible = false;
+      renderer.shadowMap.needsUpdate = true;
       requestRender();
       return () => {
         room!.lamp.visible = true;
+        renderer.shadowMap.needsUpdate = true;
         requestRender();
       };
     };
 
     resize();
     updateWalls();
+    renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     frames++;
     setPhase("overview");
     emit("lab:ready", undefined);
     // The assistant greets the visitor once the room is up.
-    if (!state.reducedMotion) robot?.say("Welcome to DexterDevLab!", 4);
+    if (!state.reducedMotion) {
+      robot?.say("Welcome to DexterDevLab!", 4.5);
+      robot?.wave(3.2);
+    }
     schedule();
   })();
   ready.catch((error) => {

@@ -48,6 +48,7 @@ export const CAMERA = {
   travelSeconds: 1.1,
 } as const;
 
-export const DPR = { desktop: 2, narrow: 1.5 } as const;
+/** Pixel-ratio caps, and the floor the automatic quality step-down stops at. */
+export const DPR = { desktop: 2, narrow: 1.5, floor: 1.25 } as const;
 
 export const OUTLINE_WIDTH = 0.02;

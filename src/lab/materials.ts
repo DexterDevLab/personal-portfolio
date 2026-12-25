@@ -43,6 +43,16 @@ export class MaterialSet {
     return m;
   }
 
+  /** One toon material for merged props that carry their colours per vertex. */
+  vertexColored() {
+    if (!this.vertex) {
+      this.vertex = new MeshToonMaterial({ vertexColors: true, gradientMap: this.gradientMap });
+      this.toons.push(this.vertex);
+    }
+    return this.vertex;
+  }
+  private vertex: MeshToonMaterial | null = null;
+
   setHighlight(on: boolean) {
     for (const m of this.toons) {
       m.emissive.setHex(on ? PALETTE.blue : 0x000000);
@@ -54,6 +64,7 @@ export class MaterialSet {
     for (const m of this.toons) m.dispose();
     this.toons.length = 0;
     this.cache.clear();
+    this.vertex = null;
   }
 }
 
@@ -88,13 +99,17 @@ export function makeSharedMaterials() {
     wallShade: new MeshLambertMaterial({ color: PALETTE.wallShade }),
     floor: new MeshLambertMaterial({ color: PALETTE.floor }),
     floorLine: new MeshBasicMaterial({ color: PALETTE.floorLine }),
-    shadow: new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12, depthWrite: false }),
+    /** Contact discs: faint under furniture (it also casts real shadows), darker under the robot. */
+    shadow: new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07, depthWrite: false }),
+    walkerShadow: new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }),
     ledOff: new MeshBasicMaterial({ color: 0x4a4a52 }),
     ledTeal: new MeshBasicMaterial({ color: PALETTE.teal }),
     ledOrange: new MeshBasicMaterial({ color: PALETTE.orange }),
     ledRed: new MeshBasicMaterial({ color: PALETTE.red }),
     ledGreen: new MeshBasicMaterial({ color: PALETTE.green }),
     ledBlue: new MeshBasicMaterial({ color: PALETTE.blue }),
+    /** The robot's face display: eyes and mouth. */
+    face: new MeshBasicMaterial({ color: 0x9fe9ff, toneMapped: false }),
     glow: new MeshBasicMaterial({ color: PALETTE.blue, transparent: true, opacity: 0.35, depthWrite: false }),
     /** Warm bulb and the soft beam / pool of a desk lamp */
     lampBulb: new MeshBasicMaterial({ color: 0xffe9b8 }),

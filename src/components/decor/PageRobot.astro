@@ -1,13 +1,11 @@
 ---
 /**
- * The lab assistant, as a flat cartoon, for the page below the room: it
- * walks down the left margin as the visitor scrolls and says a line at each
- * section (src/scroll/sections/robot.ts). Drawn in the room's language —
- * cream body, charcoal outlines, teal ear discs and chest plate, orange
- * antenna — in the same proportions as the 3D model (boxy head, capsule
- * torso, stubby legs). Purely decorative: hidden from assistive tech, never
- * takes pointer events, only shown where the margin has room (≥ 1280px),
- * and standing still under reduced motion.
+ * The lab assistant beside the page below the room: it walks down the left
+ * margin as the visitor scrolls and says a line at each section
+ * (src/scroll/sections/robot.ts). With the 3D lab on, the canvas shows the
+ * room's own 3D robot; the SVG is its flat stand-in until that has loaded and
+ * wherever the lab is off. Purely decorative: hidden from assistive tech,
+ * never takes pointer events, only from 1280px, absent under reduced motion.
  */
 const ink = "#25252b";
 ---
@@ -18,6 +16,7 @@ const ink = "#25252b";
     <i class="page-robot__dot page-robot__dot--a"></i>
     <i class="page-robot__dot page-robot__dot--b"></i>
   </div>
+  <canvas class="page-robot__canvas" data-robot-canvas></canvas>
   <svg viewBox="0 0 80 120" fill="none" stroke={ink} stroke-width="3" stroke-linejoin="round" stroke-linecap="round" data-robot-body>
     <ellipse class="page-robot__shadow" cx="40" cy="116" rx="22" ry="4" fill={ink} opacity="0.25" stroke="none" />
     {/* legs (pivot at the hip) */}
@@ -78,11 +77,12 @@ const ink = "#25252b";
   .page-robot {
     position: fixed;
     top: 0;
-    /* Beside the content column (2.5rem gap), however wide the margin is;
-       the margin must be at least 7.5rem (≈ 1360px viewport) to fit it. */
-    left: max(0.75rem, calc(var(--col-left) - 4.5rem - 2.5rem));
+    /* Beside the content column, sized to the margin: 52px wide at 1280,
+       about 100px from 1440 up. */
+    --robot-w: clamp(3.25rem, calc((var(--col-left) - 1.5rem) * 0.74), 6.5rem);
+    left: calc(var(--col-left) - var(--robot-w) - min(2rem, (var(--col-left) - var(--robot-w)) / 2));
     z-index: 40; /* under the header (50) and station panels (60) */
-    width: 4.5rem;
+    width: var(--robot-w);
     display: none;
     opacity: 0;
     pointer-events: none;
@@ -94,6 +94,22 @@ const ink = "#25252b";
     width: 100%;
     height: auto;
     overflow: visible;
+  }
+  /* Larger than the robot's box so a raised arm isn't cut off */
+  .page-robot__canvas {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--robot-w) * -0.18);
+    width: calc(var(--robot-w) * 2);
+    height: calc(var(--robot-w) * 2);
+    translate: -50% 0;
+    visibility: hidden;
+  }
+  .page-robot[data-skin="3d"] .page-robot__canvas {
+    visibility: visible;
+  }
+  .page-robot[data-skin="3d"] svg {
+    visibility: hidden;
   }
   .page-robot__leg,
   .page-robot__arm {
@@ -147,7 +163,7 @@ const ink = "#25252b";
     translate: -50% 0;
     width: max-content;
     max-width: min(8rem, calc(var(--col-left) - 1.5rem));
-    bottom: calc(100% + 0.6rem);
+    bottom: calc(100% + 1.2rem);
     padding: 0.45rem 0.6rem;
     border: 2px solid #25252b;
     border-radius: 14px;
@@ -187,9 +203,15 @@ const ink = "#25252b";
     height: 0.35rem;
   }
   /* Only where the margin has room; the script shows it on the page body. */
-  @media (min-width: 1360px) {
+  @media (min-width: 1280px) {
     .page-robot[data-active] {
       display: block;
+    }
+  }
+  /* The margin is too narrow for a readable bubble below this. */
+  @media (max-width: 1359px) {
+    .page-robot__bubble {
+      display: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {

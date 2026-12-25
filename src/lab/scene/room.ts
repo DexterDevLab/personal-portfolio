@@ -63,6 +63,7 @@ export function buildRoom(ctx: BuildContext): RoomParts {
   const right = new Mesh(box(t, ROOM.height, rightLen + t), shared.wallShade);
   right.position.set(ROOM.maxX + t / 2, ROOM.height / 2, ROOM.minZ + rightLen / 2 - t / 2);
   group.add(back, left, right);
+  for (const surface of [floor, back, left, right]) surface.receiveShadow = true;
 
   // Skirting boards (charcoal band at the base of each wall)
   const skirtMat = ctx.makeMaterials().toon(PALETTE.charcoal);
@@ -83,15 +84,11 @@ export function buildRoom(ctx: BuildContext): RoomParts {
 
   // Ceiling rail for the arm (front-left)
   const metal = ctx.makeMaterials();
-  const rail = new Mesh(cyl(0.035, 0.035, 2.6), metal.toon(PALETTE.metalDark));
-  rail.rotation.z = Math.PI / 2;
-  rail.position.set(-2.0, ROOM.height - 0.1, 0.9);
-  group.add(rail);
-  const railPostA = new Mesh(cyl(0.03, 0.03, 0.3), metal.toon(PALETTE.metalDark));
-  railPostA.position.set(-3.2, ROOM.height - 0.25, 0.9);
-  const railPostB = railPostA.clone();
-  railPostB.position.x = -0.8;
-  group.add(railPostA, railPostB);
+  new PartBuilder(metal)
+    .add(cyl(0.035, 0.035, 2.6), PALETTE.metalDark, { position: [-2.0, ROOM.height - 0.1, 0.9], rotation: [0, 0, Math.PI / 2] })
+    .add(cyl(0.03, 0.03, 0.3), PALETTE.metalDark, { position: [-3.2, ROOM.height - 0.25, 0.9] })
+    .add(cyl(0.03, 0.03, 0.3), PALETTE.metalDark, { position: [-0.8, ROOM.height - 0.25, 0.9] })
+    .build(group, shared.outline);
 
   // Tall floor lamp (the room has no ceiling to hang one from): weighted
   // base, pole, a short arm and a shade pointing down over the console side.
@@ -100,30 +97,24 @@ export function buildRoom(ctx: BuildContext): RoomParts {
   lamp.name = "lamp";
   lamp.position.set(-1.05, 0, -1.5); // clear of the robot's walk
   lamp.rotation.y = 0.5; // arm reaches toward the console
-  const lampBase = new Mesh(cyl(0.2, 0.3, 0.08, 16), metal.toon(PALETTE.charcoal));
-  lampBase.position.y = 0.04;
   const poleH = 2.3;
-  const pole = new Mesh(cyl(0.04, 0.05, poleH, 10), metal.toon(PALETTE.metalDark));
-  pole.position.y = 0.08 + poleH / 2;
-  const elbow = new Mesh(sphere(0.08, 12, 10), metal.toon(PALETTE.orange));
-  elbow.position.y = 0.08 + poleH;
+  const elbowY = 0.08 + poleH;
   // Arm angles up and out from the elbow, then the shade hangs from its end
   const armLen = 0.8;
   const armAngle = 0.95; // from vertical
-  const lampArm = new Mesh(cyl(0.035, 0.035, armLen, 10), metal.toon(PALETTE.metalDark));
-  lampArm.rotation.z = -armAngle;
-  lampArm.position.set(Math.sin(armAngle) * (armLen / 2), elbow.position.y + Math.cos(armAngle) * (armLen / 2), 0);
   const armEndX = Math.sin(armAngle) * armLen;
-  const armEndY = elbow.position.y + Math.cos(armAngle) * armLen;
-  const hinge = new Mesh(sphere(0.06, 10, 8), metal.toon(PALETTE.orange));
-  hinge.position.set(armEndX, armEndY, 0);
-  const shade = new Mesh(cyl(0.09, 0.32, 0.3, 18), metal.toon(PALETTE.orange));
-  shade.position.set(armEndX, armEndY - 0.17, 0);
-  const shadeHull = new Mesh(shade.geometry, shared.outline);
-  shadeHull.position.copy(shade.position);
+  const armEndY = elbowY + Math.cos(armAngle) * armLen;
+  new PartBuilder(metal)
+    .add(cyl(0.2, 0.3, 0.08, 20), PALETTE.charcoal, { position: [0, 0.04, 0] })
+    .add(cyl(0.04, 0.05, poleH, 10), PALETTE.metalDark, { position: [0, 0.08 + poleH / 2, 0] })
+    .add(sphere(0.08, 12, 10), PALETTE.orange, { position: [0, elbowY, 0] })
+    .add(cyl(0.035, 0.035, armLen, 10), PALETTE.metalDark, { position: [armEndX / 2, (elbowY + armEndY) / 2, 0], rotation: [0, 0, -armAngle] })
+    .add(sphere(0.06, 10, 8), PALETTE.orange, { position: [armEndX, armEndY, 0] })
+    .add(cyl(0.09, 0.32, 0.3, 24), PALETTE.orange, { position: [armEndX, armEndY - 0.17, 0] })
+    .build(lamp, shared.outline);
   const bulb = new Mesh(cyl(0.07, 0.07, 0.03, 12), shared.ledTeal);
   bulb.position.set(armEndX, armEndY - 0.33, 0);
-  lamp.add(lampBase, pole, elbow, lampArm, hinge, shade, shadeHull, bulb);
+  lamp.add(bulb);
   group.add(lamp);
 
   // Wordmark painted on the back wall above the console backdrop. It is a
@@ -134,14 +125,15 @@ export function buildRoom(ctx: BuildContext): RoomParts {
   back.add(sign);
   decorateLeftWall(ctx, left, t);
   decorateRightWall(ctx, right, t);
-  // Two clocks beside the monitor: where I am, and where most clients are
+  // Two clocks beside the monitor (high enough to clear the server cabinet):
+  // where I am, and where most clients are
   const animators: Animator[] = [...signAnimators];
   for (const [x, label, timeZone] of [
     [-2.55, "Manila", "Asia/Manila"],
     [2.55, "Berlin", "Europe/Berlin"],
   ] as const) {
     const clock = buildClock(ctx, { label, timeZone, radius: 0.27 });
-    clock.group.position.set(x, 2.55 - ROOM.height / 2, t / 2 + 0.03);
+    clock.group.position.set(x, 2.92 - ROOM.height / 2, t / 2 + 0.03);
     back.add(clock.group);
     animators.push(clock.animator);
   }

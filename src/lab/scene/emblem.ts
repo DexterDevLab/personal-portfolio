@@ -1,6 +1,6 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three";
 import { sphere } from "../geometry";
-import type { BuildContext } from "./types";
+import type { RigContext } from "./types";
 
 /**
  * The logo's symbol (the "D" monitor from src/assets/logo.svg) as a small
@@ -17,7 +17,7 @@ export interface Emblem {
 const VIEW = 400; // square viewBox the symbol is centred in (see generate-brand-assets.mjs)
 const OFFSET = { x: 45, y: 20 }; // symbol translate inside that viewBox
 
-export function buildEmblem(ctx: BuildContext, size: number): Emblem {
+export function buildEmblem(ctx: RigContext, size: number): Emblem {
   const group = new Group();
   group.name = "emblem";
 
