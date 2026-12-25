@@ -193,6 +193,7 @@ export function initLabUi(root: HTMLElement, options: LabUiOptions) {
     if (id) openPanel(id, null);
     else closePanel({ restoreFocus: false });
   });
+  on("lab:dismiss", () => goBack());
   on("lab:hover", ({ id }) => {
     stationButtons.forEach((b) => b.toggleAttribute("data-hover", b.dataset.station === id));
   });
@@ -273,6 +274,21 @@ export function initLabUi(root: HTMLElement, options: LabUiOptions) {
       // Close the mobile menu if the switch lives inside it.
       button.closest("dialog")?.close();
     });
+  });
+
+  // A click outside the open panel closes it. Links and buttons keep their own
+  // job, a text selection dragged out of the panel doesn't count, and clicks on
+  // the room come through lab:dismiss (which tells a click from a drag).
+  let pressedOutside = false;
+  const isOutside = (target: EventTarget | null) =>
+    target instanceof Element && !target.closest("dialog, a, button, input, textarea, select, summary, label");
+  document.addEventListener("pointerdown", (event) => {
+    pressedOutside = isOutside(event.target);
+  });
+  document.addEventListener("click", (event) => {
+    if (!openId || !pressedOutside || !isOutside(event.target)) return;
+    if (event.target === canvas && runtimeReady()) return;
+    goBack();
   });
 
   document.addEventListener("keydown", (event) => {

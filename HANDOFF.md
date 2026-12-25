@@ -228,7 +228,7 @@ Desktop grid: intro | room / control bar, `min-height: 100svh` with the header a
 
 - **Drag** (mouse or one finger): orbit, any amount, both directions. **Wheel / pinch**: zoom within bounds. No pan.
 - **Click/tap a station** (short, < 6 px): press nudge, camera travel, panel. **Drag over a station**: rotates, never selects.
-- **Station buttons** (keyboard/touch equivalents), **← / →** keys, **rotate buttons**, **Reset view**, **Back to lab / Escape** (returns to where you were).
+- **Station buttons** (keyboard/touch equivalents), **← / →** keys, **rotate buttons**, **Reset view**, **Close / Escape / a click outside the panel** (returns to where you were; a click on another station switches to it, a drag still rotates).
 
 ### Verified (Chrome automation)
 

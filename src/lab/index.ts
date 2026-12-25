@@ -411,6 +411,11 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
     if (state.phase === "loading" || state.phase === "transitioning") return;
     toNdc(e);
     const id = pick();
+    // With a station open, a click anywhere but on another station closes it.
+    if (state.phase === "station" && (!id || id === state.active)) {
+      emit("lab:dismiss", {});
+      return;
+    }
     if (!id) return;
     const station = stations.get(id)!;
     press(seq, station.pressTarget);
