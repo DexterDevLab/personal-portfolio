@@ -22,6 +22,8 @@ export type LabEvents = {
   "lab:error": { error: unknown };
   "lab:phase": { phase: LabPhase };
   "lab:station": { id: StationId | null; source: SelectSource };
+  /** A click on the room, away from any other station, while a station is open. */
+  "lab:dismiss": Record<string, never>;
   "lab:hover": { id: StationId | null };
 };
 

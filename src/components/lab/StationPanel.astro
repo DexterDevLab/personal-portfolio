@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft } from "@lucide/astro";
+import { X } from "@lucide/astro";
 import Eyebrow from "@/components/ui/Eyebrow.astro";
 import { STATION_BY_ID, type StationId } from "@/lab/stations";
 
@@ -19,14 +19,15 @@ const meta = STATION_BY_ID[id];
   id={`panel-${id}`}
   data-station-panel={id}
   aria-labelledby={`panel-${id}-title`}
-  class="lab-panel fixed inset-x-0 top-auto bottom-0 m-0 h-auto max-h-[62dvh] w-full max-w-none overflow-y-auto border-t border-border bg-background p-5 text-foreground shadow-[0_-8px_24px_rgb(0_0_0/0.16)] md:inset-y-0 md:top-16 md:right-0 md:left-auto md:max-h-none md:w-[min(460px,100vw)] md:border-t-0 md:border-l md:p-7 md:shadow-[-8px_0_24px_rgb(0_0_0/0.16)]"
+  class="lab-panel fixed inset-x-0 top-auto bottom-0 m-0 h-auto max-h-[62dvh] w-full max-w-none scroll-pt-20 overflow-y-auto border-t border-border bg-background px-5 pb-5 text-foreground shadow-[0_-8px_24px_rgb(0_0_0/0.16)] md:inset-y-0 md:top-16 md:right-0 md:left-auto md:max-h-none md:w-[min(460px,100vw)] md:border-t-0 md:border-l md:px-7 md:pb-7 md:shadow-[-8px_0_24px_rgb(0_0_0/0.16)]"
 >
-  <div class="flex items-center justify-between gap-3">
-    <button type="button" data-lab-back class="btn btn-ghost btn-sm -ml-2">
-      <ArrowLeft class="size-4" aria-hidden="true" />
-      Back to lab
-    </button>
+  <!-- Stays in reach while the panel scrolls -->
+  <div class="sticky top-0 z-20 -mx-5 flex items-center justify-between gap-3 border-b border-border bg-background px-5 py-3 md:-mx-7 md:px-7">
     <span class="label-mono text-muted" aria-hidden="true">Station 0{meta.index}</span>
+    <button type="button" data-lab-back title="Close (Esc)" class="btn btn-sm">
+      Close
+      <X class="size-4" aria-hidden="true" />
+    </button>
   </div>
   <Eyebrow class="mt-5 mb-2" tone="teal">{meta.eyebrow}</Eyebrow>
   <h2 id={`panel-${id}-title`} tabindex="-1" class="text-2xl font-bold leading-tight outline-none md:text-3xl">
