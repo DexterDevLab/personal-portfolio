@@ -49,7 +49,7 @@ const ogImage = new URL("/og.png", Astro.site);
     {
       lab && (
         // Decide lab vs page view before paint: ?view= wins, then the
-        // remembered choice, then lab on wide WebGL2-capable screens.
+        // remembered choice, then lab on devices with a GPU for WebGL2.
         // No attribute (no JS) means the readable page.
         <script is:inline>
           (function () {
@@ -57,13 +57,23 @@ const ogImage = new URL("/og.png", Astro.site);
               var params = new URLSearchParams(location.search);
               var q = params.get("view");
               var stored = localStorage.getItem("view");
-              var ok = false;
+              // `fast`: WebGL2 on a real GPU. Without one the browser draws the
+              // room on the CPU and the page freezes, so those devices start
+              // on the readable page; the 3D lab switch still works there.
+              var fast = false;
+              var ok = "WebGL2RenderingContext" in window;
               try {
-                ok = !!document.createElement("canvas").getContext("webgl2");
+                var gl = ok && document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+                if (gl) {
+                  // Some browsers don't report a software renderer as a caveat: check its name too.
+                  var info = gl.getExtension("WEBGL_debug_renderer_info");
+                  var gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+                  fast = !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu);
+                }
               } catch (e) {}
-              if (params.get("nowebgl") === "1") ok = false;
+              if (params.get("nowebgl") === "1") ok = fast = false;
               var view =
-                q === "page" || q === "lab" ? q : stored === "page" || stored === "lab" ? stored : ok ? "lab" : "page";
+                q === "page" || q === "lab" ? q : stored === "page" || stored === "lab" ? stored : fast ? "lab" : "page";
               if (!ok) view = "page";
               var h = document.documentElement;
               h.dataset.view = view;

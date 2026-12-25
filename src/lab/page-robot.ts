@@ -7,7 +7,7 @@ import { DirectionalLight, Group, HemisphereLight, PerspectiveCamera, Scene } fr
 import { disposeRenderer, disposeTree } from "./dispose";
 import { contactShadow } from "./geometry";
 import { MaterialSet, makeGradientMap, makeSharedMaterials } from "./materials";
-import { createRenderer } from "./renderer";
+import { createRenderer, warmUp } from "./renderer";
 import { RobotRig, type Gesture } from "./scene/robot-rig";
 
 export interface PageRobotPose {
@@ -33,7 +33,7 @@ export interface PageRobotView {
   dispose(): void;
 }
 
-export function createPageRobot(canvas: HTMLCanvasElement, logoSrc: string | undefined, requestRender: () => void): PageRobotView {
+export async function createPageRobot(canvas: HTMLCanvasElement, logoSrc: string | undefined, requestRender: () => void): Promise<PageRobotView> {
   const renderer = createRenderer(canvas);
   const scene = new Scene();
   // Looking slightly down, so walking toward the reader reads as walking down
@@ -61,6 +61,7 @@ export function createPageRobot(canvas: HTMLCanvasElement, logoSrc: string | und
     camera.updateProjectionMatrix();
   };
   resize();
+  await warmUp(renderer, scene, camera);
 
   return {
     resize,

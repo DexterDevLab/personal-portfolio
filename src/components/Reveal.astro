@@ -5,18 +5,20 @@
  * prefers-reduced-motion (see global.css). Never wrap above-the-fold content.
  */
 interface Props {
+  /** Use "li" when the parent is a list. */
+  as?: "div" | "li";
   delay?: number;
   class?: string;
 }
-const { delay = 0, class: className } = Astro.props;
+const { as: Tag = "div", delay = 0, class: className } = Astro.props;
 ---
 
-<div
+<Tag
   class:list={["reveal", className]}
   style={delay ? `--reveal-delay: ${delay}s` : undefined}
 >
   <slot />
-</div>
+</Tag>
 
 <script>
   const els = document.querySelectorAll<HTMLElement>(".reveal");
