@@ -8,7 +8,7 @@ import { DirectionalLight, HemisphereLight, Material, MathUtils, PCFShadowMap, R
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CAMERA, ROOM } from "./config";
 import { OVERVIEW_POSE, createCamera, frame, type CameraPose } from "./camera";
-import { createRenderer, applyPixelRatio } from "./renderer";
+import { createRenderer, applyPixelRatio, breathe, warmUp } from "./renderer";
 import { loadTextures } from "./loader";
 import { MaterialSet, makeGradientMap, makeSharedMaterials } from "./materials";
 import { disposeRenderer, disposeTree } from "./dispose";
@@ -141,6 +141,8 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
   let frames = 0;
   let pointerDirty = false;
   let paused = false;
+  /** Set once the shaders are ready; no frame is drawn before that. */
+  let warm = false;
   // Automatic quality: a run of slow frames lowers the resolution one step.
   let quality = 1;
   let slowFrames = 0;
@@ -151,7 +153,7 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
     schedule();
   };
   const schedule = () => {
-    if (!raf && state.visible) raf = requestAnimationFrame(tick);
+    if (!raf && warm && state.visible) raf = requestAnimationFrame(tick);
   };
   const tick = (now: number) => {
     raf = 0;
@@ -691,6 +693,11 @@ function buildLab(root: HTMLElement, canvas: HTMLCanvasElement, options: LabOpti
     };
 
     resize();
+    await breathe();
+    if (signal.aborted) return;
+    await warmUp(renderer, scene, camera, [textures.screen, textures.portrait, ...textures.thumbs]);
+    if (signal.aborted) return;
+    warm = true;
     updateWalls();
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);

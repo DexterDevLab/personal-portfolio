@@ -723,14 +723,16 @@ html[data-view="lab"] [data-mode-switch] [data-when="page"] {
   box-shadow: 3px 3px 0 0 var(--shadow);
 }
 
-/* Communication console: dim until the signal arrives. */
+/* Communication console: a dark, unlit strip until the signal arrives. Its
+   label stays readable in both states. */
 .console-strip {
   transition:
-    opacity 0.3s ease,
+    background-color 0.3s ease,
     translate 0.15s ease;
 }
 .console.is-off .console-strip {
-  opacity: 0.55;
+  background-color: #3d3d45;
+  color: #f3eee4;
 }
 .console.is-off .console-strip .led {
   background: #5a5a64;

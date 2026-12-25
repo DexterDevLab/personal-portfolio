@@ -182,10 +182,12 @@ export function setupRobot(ctx: SectionContext): () => void {
     try {
       const { createPageRobot } = await import("@/lab/page-robot");
       if (stopped || view) return;
-      view = createPageRobot(canvas, lab?.dataset.logoSrc, () => {
+      const created = await createPageRobot(canvas, lab?.dataset.logoSrc, () => {
         activeUntil = performance.now() + 500;
         wake();
       });
+      if (stopped) return created.dispose();
+      view = created;
       robot.dataset.skin = "3d";
       wake();
     } catch (error) {

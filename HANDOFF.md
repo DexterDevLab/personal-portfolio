@@ -2,7 +2,13 @@
 
 Branch: `astro-migration`. Commits so far: Next.js → Astro migration + redesign; the laboratory; and the **orbit-controls / composition fix pass** described first below. Earlier notes follow.
 
-## Design clean-up pass (latest, 2026-12-25)
+## Load performance pass (latest, 2026-12-26)
+- **No long freeze when the 3D starts**: `warmUp()` in `src/lab/renderer.ts` compiles shaders in the background and uploads textures one at a time; nothing may render before it resolves (`warm` in `src/lab/index.ts`; `createPageRobot` is async for the same reason). Lighthouse mobile with a GPU: 68 to 94, blocking time 2,230 to about 180 ms.
+- **Devices without a GPU start on the page view** (inline script in `Base.astro`: `failIfMajorPerformanceCaveat` plus the renderer name). The 3D switch still works there. PageSpeed Insights runs without a GPU, so its score describes the page view, not the 3D room; test the room with Lighthouse on a real device.
+- If the lab can't start, its switch and the saved "lab" choice are removed.
+- **Accessibility 100**: Process is a valid list (`<Reveal as="li">`); the unlit contact strip keeps a readable label.
+
+## Design clean-up pass (2026-12-25)
 - **Line hierarchy**: the 2px outline + hard shadow (`.outlined`, `.bezel`) is only for screens, the notebook and the primary button. Ordinary boxes use `.card` (1px `--line-soft`); fields and secondary buttons use `--line-control` (3:1).
 - **Hero**: two actions (Discuss your project / View work); view controls are icon-only (`.btn-icon`). The 3D switch is in the header from `lg`, in the hero between `md` and `lg`, and in the mobile menu below that.
 - **Phones**: Work shows three projects and a "Show more" button (all without JS); service cards put the art beside the text; back-to-top only appears while scrolling up. Page height at 390 px: 12,827 to about 10,200.

@@ -175,6 +175,11 @@ export function initLabUi(root: HTMLElement, options: LabUiOptions) {
       notice.hidden = false;
     }
     setView("page", { persist: false });
+    // It can't start here: drop the switch and any saved "lab" choice.
+    html.removeAttribute("data-lab-supported");
+    try {
+      localStorage.removeItem("view");
+    } catch {}
   }
 
   // ---------- runtime events ----------
